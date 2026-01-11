@@ -37,6 +37,7 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
       })
 
       if (response.ok) {
+        const result = await response.json()
         setSubmitStatus('success')
         setFormData({
           name: '',
@@ -46,6 +47,11 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
           message: '',
           whatsappConsent: false
         })
+        
+        // Show demo message if in demo mode
+        if (result.message) {
+          console.log('Demo mode:', result.message)
+        }
       } else {
         setSubmitStatus('error')
       }
@@ -72,7 +78,14 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
 
       {submitStatus === 'success' && (
         <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-          <p className="text-green-800">Thank you! We'll contact you soon.</p>
+          <p className="text-green-800">
+            ✅ Thank you! Your message has been received successfully.
+            {process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') && (
+              <span className="block text-sm mt-1 text-green-600">
+                (Demo mode: In production, this would be saved to the database and you'd receive a WhatsApp confirmation if consented)
+              </span>
+            )}
+          </p>
         </div>
       )}
 

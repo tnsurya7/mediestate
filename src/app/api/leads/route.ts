@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { sendWhatsAppMessage, createWelcomeMessage } from '@/lib/whatsapp'
 
+export const dynamic = "force-dynamic"
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
@@ -23,7 +25,32 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Insert lead into Supabase
+    // Check if we're in demo mode (using demo Supabase credentials)
+    const isDemoMode = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') || 
+                      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('demo')
+
+    if (isDemoMode) {
+      // In demo mode, simulate successful submission without actually saving to database
+      console.log('Demo mode: Contact form submission received:', {
+        name,
+        email,
+        phone,
+        subject,
+        message,
+        whatsappConsent
+      })
+
+      // Simulate a delay like a real API call
+      await new Promise(resolve => setTimeout(resolve, 1000))
+
+      return NextResponse.json({ 
+        success: true, 
+        leadId: 'demo-' + Date.now(),
+        message: 'Demo mode: Form submitted successfully! In production, this would be saved to the database.'
+      })
+    }
+
+    // Production mode: Save to Supabase
     const { data: lead, error: leadError } = await supabaseAdmin
       .from('leads')
       .insert({
@@ -82,6 +109,41 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
     
+    // Check if we're in demo mode
+    const isDemoMode = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') || 
+                      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('demo')
+
+    if (isDemoMode) {
+      // Return demo data
+      const demoLeads = [
+        {
+          id: 'demo-1',
+          name: 'Dr. John Smith',
+          email: 'john.smith@example.com',
+          phone: '+91 9876543210',
+          subject: 'Property Investment Inquiry',
+          message: 'Interested in residential properties near hospitals',
+          whatsapp_consent: true,
+          status: 'new',
+          created_at: new Date().toISOString()
+        },
+        {
+          id: 'demo-2',
+          name: 'Dr. Sarah Johnson',
+          email: 'sarah.johnson@example.com',
+          phone: '+91 9876543211',
+          subject: 'Clinic Space',
+          message: 'Looking for clinic space in prime location',
+          whatsapp_consent: false,
+          status: 'contacted',
+          created_at: new Date(Date.now() - 86400000).toISOString()
+        }
+      ]
+
+      return NextResponse.json({ leads: demoLeads })
+    }
+
+    // Production mode: Fetch from Supabase
     let query = supabaseAdmin
       .from('leads')
       .select('*')
