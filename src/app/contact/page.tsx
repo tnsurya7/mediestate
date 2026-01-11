@@ -108,6 +108,7 @@ export default function ContactPage() {
               </div>
             </div>
           </div>
+        </section>
       </main>
 
       <Footer />
