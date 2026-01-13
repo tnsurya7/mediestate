@@ -334,7 +334,7 @@ export async function sendDailyAdminSummary(summaryData: any): Promise<boolean> 
 
   const mailOptions = {
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
-    to: process.env.ADMIN_EMAIL, // Use environment variable
+    to: process.env.ADMIN_SUMMARY_EMAIL || 'suryakumar56394@gmail.com', // Use ADMIN_SUMMARY_EMAIL instead
     subject: `Mediestate – Daily CRM Summary | ${summaryData.date}`,
     html: htmlContent
   }
