@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import NeonDB from '@/lib/neon'
 import { sendCampaignEmail } from '@/lib/email-campaigns'
-import { sendDailyAdminSummary } from '@/lib/daily-automation'
+import { sendDailyAdminSummary, getLeadStatistics, getAutomationStatus, getTodaysCampaignActivity } from '@/lib/daily-automation'
 import jwt from 'jsonwebtoken'
 
 export const dynamic = "force-dynamic"
@@ -89,25 +89,28 @@ export async function POST(
     } else if (type === 'daily_summary') {
       // Test daily summary
       try {
-        const leads = await NeonDB.getLeads()
-        const campaigns = await NeonDB.getCampaigns()
-        
+        // Get current date in IST
+        const today = new Date().toLocaleDateString('en-IN', { 
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        })
+
+        // Gather all required data
+        const [leadStats, campaignActivity, automationStatus] = await Promise.all([
+          getLeadStatistics(),
+          getTodaysCampaignActivity(),
+          getAutomationStatus()
+        ])
+
         const summaryData = {
-          date: new Date().toLocaleDateString('en-IN'),
-          totalLeads: leads.length,
-          newLeads: leads.filter(l => l.status === 'new').length,
-          contactedLeads: leads.filter(l => l.status === 'contacted').length,
-          scheduledVisits: leads.filter(l => l.status === 'visit_scheduled').length,
-          closedDeals: leads.filter(l => l.status === 'closed').length,
-          lostLeads: leads.filter(l => l.status === 'lost').length,
-          activeCampaigns: campaigns.filter(c => c.status === 'active').length,
-          recentLeads: leads.slice(0, 5).map(lead => ({
-            name: lead.name,
-            email: lead.email,
-            phone: lead.phone,
-            status: lead.status,
-            created_at: lead.created_at
-          }))
+          date: today,
+          totalLeads: leadStats.totalLeads,
+          newLeadsToday: leadStats.newLeadsToday,
+          leadStatusBreakdown: leadStats.leadStatusBreakdown,
+          campaignActivity,
+          automationStatus
         }
 
         await sendDailyAdminSummary(summaryData)
@@ -117,7 +120,7 @@ export async function POST(
           message: 'Test daily summary sent to admin email successfully!',
           testResults: {
             summaryData,
-            recipientEmail: process.env.ADMIN_EMAIL
+            recipientEmail: process.env.ADMIN_SUMMARY_EMAIL || 'suryakumar56394@gmail.com'
           }
         })
       } catch (summaryError) {

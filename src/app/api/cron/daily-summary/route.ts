@@ -1,134 +1,130 @@
 import { NextRequest, NextResponse } from 'next/server'
-import NeonDB from '@/lib/neon'
-import { sendDailyWhatsAppSummary, sendDailyEmailSummary } from '@/lib/daily-automation'
+import { 
+  sendDailyAdminSummary, 
+  getAutomationStatus, 
+  getTodaysCampaignActivity, 
+  getLeadStatistics,
+  type SummaryData 
+} from '@/lib/daily-automation'
 
 export const dynamic = "force-dynamic"
 
-export async function GET(request: NextRequest) {
+// Verify cron secret for security
+function verifyCronSecret(request: NextRequest) {
+  const cronSecret = request.headers.get('x-cron-secret')
+  return cronSecret === process.env.CRON_SECRET
+}
+
+export async function POST(request: NextRequest) {
   try {
-    // Verify this is a legitimate cron request
-    const authHeader = request.headers.get('authorization')
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Verify cron secret
+    if (!verifyCronSecret(request)) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
     }
 
-    // Get today's date in IST
-    const today = new Date()
-    const istOffset = 5.5 * 60 * 60 * 1000 // IST is UTC+5:30
-    const istDate = new Date(today.getTime() + istOffset)
-    const todayIST = istDate.toISOString().split('T')[0]
+    console.log('Daily admin summary automation started at:', new Date().toISOString())
 
-    console.log(`Running daily summary for ${todayIST}`)
+    // Get current date in IST
+    const today = new Date().toLocaleDateString('en-IN', { 
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    })
 
-    // Check if we're in demo mode
-    const isDemoMode = !process.env.NEON_DATABASE_URL || process.env.NEON_DATABASE_URL.includes('demo')
+    // Gather all required data
+    const [leadStats, campaignActivity, automationStatus] = await Promise.all([
+      getLeadStatistics(),
+      getTodaysCampaignActivity(),
+      getAutomationStatus()
+    ])
 
-    let todaysLeads = []
-    let totalActiveLeads = 0
-    let followUpsDue = 0
-
-    if (isDemoMode) {
-      // Demo data
-      todaysLeads = [
-        {
-          id: 'demo-1',
-          name: 'Dr. John Smith',
-          phone: '+91 9876543210',
-          email: 'john.smith@example.com',
-          subject: 'DTCP Approved Plots',
-          message: 'Interested in plots near Coimbatore',
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 'demo-2',
-          name: 'Dr. Sarah Johnson',
-          phone: '+91 9876543211',
-          email: 'sarah.johnson@example.com',
-          subject: 'Group Investment',
-          message: 'Looking for group investment with 5 doctors',
-          created_at: new Date().toISOString()
-        }
-      ]
-      totalActiveLeads = 18
-      followUpsDue = 4
-    } else {
-      // Production mode: Fetch from Neon database
-      try {
-        // Get today's leads
-        const allLeads = await NeonDB.getLeads()
-        todaysLeads = allLeads.filter(lead => {
-          const leadDate = new Date(lead.created_at).toISOString().split('T')[0]
-          return leadDate === todayIST
-        })
-
-        // Get total active leads (not closed or lost)
-        totalActiveLeads = allLeads.filter(lead => 
-          !['closed', 'lost'].includes(lead.status)
-        ).length
-
-        // Get follow-ups due tomorrow
-        const tomorrow = new Date(istDate)
-        tomorrow.setDate(tomorrow.getDate() + 1)
-        const tomorrowIST = tomorrow.toISOString().split('T')[0]
-        
-        followUpsDue = allLeads.filter(lead => {
-          if (!lead.follow_up_date) return false
-          const followUpDate = new Date(lead.follow_up_date).toISOString().split('T')[0]
-          return followUpDate === tomorrowIST
-        }).length
-
-      } catch (dbError) {
-        console.error('Database error in cron job:', dbError)
-        return NextResponse.json({ error: 'Database error' }, { status: 500 })
-      }
+    const summaryData: SummaryData = {
+      date: today,
+      totalLeads: leadStats.totalLeads,
+      newLeadsToday: leadStats.newLeadsToday,
+      leadStatusBreakdown: leadStats.leadStatusBreakdown,
+      campaignActivity,
+      automationStatus
     }
 
-    // Prepare summary data
-    const summaryData = {
-      date: istDate.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      }),
-      todaysLeads,
-      totalActiveLeads,
-      followUpsDue,
-      isDemoMode
-    }
+    // Send admin summary email (ONLY to admin)
+    await sendDailyAdminSummary(summaryData)
 
-    // Send WhatsApp summary
-    let whatsappSent = false
-    try {
-      await sendDailyWhatsAppSummary(summaryData)
-      whatsappSent = true
-    } catch (whatsappError) {
-      console.error('WhatsApp summary error:', whatsappError)
-    }
-
-    // Send Email summary
-    let emailSent = false
-    try {
-      await sendDailyEmailSummary(summaryData)
-      emailSent = true
-    } catch (emailError) {
-      console.error('Email summary error:', emailError)
-    }
+    console.log('Daily admin summary completed:', {
+      date: today,
+      totalLeads: summaryData.totalLeads,
+      newLeadsToday: summaryData.newLeadsToday,
+      campaignActivityCount: summaryData.campaignActivity.length,
+      automationStatus: summaryData.automationStatus,
+      timestamp: new Date().toISOString()
+    })
 
     return NextResponse.json({
       success: true,
-      date: summaryData.date,
-      todaysLeadsCount: todaysLeads.length,
-      totalActiveLeads,
-      followUpsDue,
-      whatsappSent,
-      emailSent,
-      isDemoMode
+      message: `Daily admin summary sent successfully for ${today}`,
+      summary: {
+        totalLeads: summaryData.totalLeads,
+        newLeadsToday: summaryData.newLeadsToday,
+        campaignActivity: summaryData.campaignActivity.length,
+        automationStatus: summaryData.automationStatus,
+        adminEmail: process.env.ADMIN_SUMMARY_EMAIL || 'suryakumar56394@gmail.com'
+      },
+      timestamp: new Date().toISOString()
     })
 
   } catch (error) {
-    console.error('Daily summary cron error:', error)
+    console.error('Daily admin summary error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { 
+        error: 'Failed to send daily admin summary',
+        details: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString()
+      },
+      { status: 500 }
+    )
+  }
+}
+
+// GET endpoint for manual testing and status check
+export async function GET(request: NextRequest) {
+  try {
+    // Verify cron secret
+    if (!verifyCronSecret(request)) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    // Get current status
+    const [leadStats, automationStatus] = await Promise.all([
+      getLeadStatistics(),
+      getAutomationStatus()
+    ])
+
+    return NextResponse.json({
+      status: 'Daily admin summary automation is ready',
+      schedule: 'Daily at 6:00 PM IST',
+      adminEmail: process.env.ADMIN_SUMMARY_EMAIL || 'suryakumar56394@gmail.com',
+      currentStats: {
+        totalLeads: leadStats.totalLeads,
+        newLeadsToday: leadStats.newLeadsToday,
+        automationStatus
+      },
+      timestamp: new Date().toISOString()
+    })
+
+  } catch (error) {
+    console.error('Daily summary status check error:', error)
+    return NextResponse.json(
+      { 
+        error: 'Failed to check daily summary status',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
       { status: 500 }
     )
   }

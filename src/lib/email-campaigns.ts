@@ -172,6 +172,14 @@ function createCampaignEmailTemplate(lead: Lead, campaign: Campaign): string {
           text-align: center;
           margin: 25px 0;
         }
+        .contact-info h3 {
+          color: white;
+          margin: 0 0 10px 0;
+        }
+        .contact-info p {
+          color: white;
+          margin: 5px 0;
+        }
         .footer {
           text-align: center;
           margin-top: 30px;
@@ -269,9 +277,9 @@ function createCampaignEmailTemplate(lead: Lead, campaign: Campaign): string {
 
         <div class="contact-info">
           <h3>📞 Contact Information</h3>
-          <p><strong>Phone:</strong> ${campaign.cta_phone || '+919003252500'}</p>
-          <p><strong>Email:</strong> info@mediestate.in</p>
-          <p><strong>Address:</strong> Coimbatore, Tamil Nadu</p>
+          <p><strong>Phone:</strong> <span style="color: #fbbf24;">${campaign.cta_phone || '+919003252500'}</span></p>
+          <p><strong>Email:</strong> <span style="color: #fbbf24;">info@mediestate.in</span></p>
+          <p><strong>Address:</strong> <span style="color: #e5e7eb;">Coimbatore, Tamil Nadu</span></p>
         </div>
 
         <div class="footer">

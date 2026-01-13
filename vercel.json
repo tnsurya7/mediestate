@@ -7,11 +7,11 @@
   "crons": [
     {
       "path": "/api/cron/daily-summary",
-      "schedule": "0 12 * * *"
+      "schedule": "30 12 * * *"
     },
     {
       "path": "/api/cron/daily-campaigns",
-      "schedule": "0 18 * * *"
+      "schedule": "30 12 * * *"
     }
   ]
 }

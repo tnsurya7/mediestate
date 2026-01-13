@@ -132,10 +132,10 @@ async function sendCustomEmail(lead: any, subject: string, message: string) {
         </div>
         
         <div style="background-color: #0369a1; color: white; padding: 20px; border-radius: 8px; text-align: center; margin: 25px 0;">
-          <h3 style="margin: 0 0 10px 0;">📞 Contact Information</h3>
-          <p style="margin: 5px 0;"><strong>Phone:</strong> +919003252500</p>
-          <p style="margin: 5px 0;"><strong>Email:</strong> info@mediestate.in</p>
-          <p style="margin: 5px 0;"><strong>Address:</strong> Coimbatore, Tamil Nadu</p>
+          <h3 style="margin: 0 0 10px 0; color: white;">📞 Contact Information</h3>
+          <p style="margin: 5px 0; color: white;"><strong>Phone:</strong> <span style="color: #fbbf24;">+919003252500</span></p>
+          <p style="margin: 5px 0; color: white;"><strong>Email:</strong> <span style="color: #fbbf24;">info@mediestate.in</span></p>
+          <p style="margin: 5px 0; color: white;"><strong>Address:</strong> <span style="color: #e5e7eb;">Coimbatore, Tamil Nadu</span></p>
         </div>
         
         <div style="text-align: center; margin: 25px 0;">
