@@ -28,6 +28,11 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+!.env.example
+
+# Security - Never commit real credentials
+.env.production.local
+.env.development.local
 
 # vercel
 .vercel

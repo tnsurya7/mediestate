@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import NeonDB from '@/lib/neon'
 import { sendWhatsAppMessage, createWelcomeMessage } from '@/lib/whatsapp'
 
 export const dynamic = "force-dynamic"
@@ -25,9 +25,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if we're in demo mode (using demo Supabase credentials)
-    const isDemoMode = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') || 
-                      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('demo')
+    // Check if we're in demo mode (no Neon database URL)
+    const isDemoMode = !process.env.NEON_DATABASE_URL || process.env.NEON_DATABASE_URL.includes('demo')
 
     if (isDemoMode) {
       // In demo mode, simulate successful submission without actually saving to database
@@ -46,55 +45,47 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ 
         success: true, 
         leadId: 'demo-' + Date.now(),
-        message: 'Demo mode: Form submitted successfully! In production, this would be saved to the database.'
+        message: 'Demo mode: Form submitted successfully! In production, this would be saved to Neon database.'
       })
     }
 
-    // Production mode: Save to Supabase
-    const { data: lead, error: leadError } = await supabaseAdmin
-      .from('leads')
-      .insert({
+    // Production mode: Save to Neon database
+    try {
+      const lead = await NeonDB.createLead({
         name,
         email,
         phone,
         subject: subject || '',
         message: message || '',
-        whatsapp_consent: whatsappConsent || false,
-        status: 'new'
+        whatsapp_consent: whatsappConsent || true,
+        status: 'new',
+        source: 'website'
       })
-      .select()
-      .single()
 
-    if (leadError) {
-      console.error('Supabase error:', leadError)
+      // Log WhatsApp message if consent is given
+      if (whatsappConsent && phone) {
+        try {
+          await NeonDB.logWhatsAppMessage({
+            lead_id: lead.id,
+            phone_number: phone,
+            message_text: `WhatsApp inquiry from ${name}: ${message || 'Property inquiry'}`,
+            message_type: 'website_form',
+            status: 'pending'
+          })
+        } catch (whatsappError) {
+          console.error('WhatsApp logging error:', whatsappError)
+          // Don't fail the entire request if WhatsApp logging fails
+        }
+      }
+
+      return NextResponse.json({ success: true, leadId: lead.id })
+    } catch (dbError) {
+      console.error('Neon database error:', dbError)
       return NextResponse.json(
-        { error: 'Failed to save lead' },
+        { error: 'Failed to save lead to database' },
         { status: 500 }
       )
     }
-
-    // Send WhatsApp message if consent is given
-    if (whatsappConsent && phone) {
-      try {
-        const whatsappMessage = createWelcomeMessage(name, phone)
-        const messageSent = await sendWhatsAppMessage(whatsappMessage)
-        
-        // Log WhatsApp message
-        await supabaseAdmin
-          .from('whatsapp_logs')
-          .insert({
-            lead_id: lead.id,
-            message_type: 'welcome',
-            message_content: JSON.stringify(whatsappMessage),
-            status: messageSent ? 'sent' : 'failed'
-          })
-      } catch (whatsappError) {
-        console.error('WhatsApp error:', whatsappError)
-        // Don't fail the entire request if WhatsApp fails
-      }
-    }
-
-    return NextResponse.json({ success: true, leadId: lead.id })
   } catch (error) {
     console.error('API error:', error)
     return NextResponse.json(
@@ -110,8 +101,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status')
     
     // Check if we're in demo mode
-    const isDemoMode = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') || 
-                      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('demo')
+    const isDemoMode = !process.env.NEON_DATABASE_URL || process.env.NEON_DATABASE_URL.includes('demo')
 
     if (isDemoMode) {
       // Return demo data
@@ -134,40 +124,57 @@ export async function GET(request: NextRequest) {
           phone: '+91 9876543211',
           subject: 'Clinic Space',
           message: 'Looking for clinic space in prime location',
-          whatsapp_consent: false,
+          whatsapp_consent: true,
           status: 'contacted',
           created_at: new Date(Date.now() - 86400000).toISOString()
         }
       ]
 
-      return NextResponse.json({ leads: demoLeads })
+      return NextResponse.json({ 
+        success: true,
+        leads: demoLeads,
+        count: demoLeads.length
+      })
     }
 
-    // Production mode: Fetch from Supabase
-    let query = supabaseAdmin
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (status && status !== 'all') {
-      query = query.eq('status', status)
-    }
-
-    const { data: leads, error } = await query
-
-    if (error) {
-      console.error('Supabase error:', error)
+    // Production mode: Fetch from Neon database with optimizations
+    try {
+      // Add timeout to prevent hanging requests
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Database query timeout')), 15000)
+      )
+      
+      const leadsPromise = NeonDB.getLeads(status || undefined)
+      
+      const leads = await Promise.race([leadsPromise, timeoutPromise]) as any[]
+      
+      return NextResponse.json({ 
+        success: true,
+        leads,
+        count: leads.length
+      })
+    } catch (dbError) {
+      console.error('Neon database error:', dbError)
+      
+      // Return more specific error information
+      const errorMessage = dbError instanceof Error ? dbError.message : 'Unknown database error'
+      
       return NextResponse.json(
-        { error: 'Failed to fetch leads' },
+        { 
+          error: 'Failed to fetch leads from database',
+          details: errorMessage,
+          timestamp: new Date().toISOString()
+        },
         { status: 500 }
       )
     }
-
-    return NextResponse.json({ leads })
   } catch (error) {
     console.error('API error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { 
+        error: 'Internal server error',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
       { status: 500 }
     )
   }

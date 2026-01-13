@@ -6,6 +6,10 @@ Rebuild the existing Mediestate.in real estate website with SEO-first, performan
 
 ## Glossary
 
+- **Website**: The Mediestate.in real estate website system
+- **System**: The complete website and backend infrastructure
+- **Contact_Page**: The dedicated contact form and information page
+- **Contact_Form**: The lead generation form on the contact page
 - **SSG**: Static Site Generation for optimal performance
 - **CWV**: Core Web Vitals (LCP, CLS, INP)
 - **Schema**: Structured data markup for search engines
@@ -183,7 +187,7 @@ Rebuild the existing Mediestate.in real estate website with SEO-first, performan
 4. THE Contact Form SHALL show success message "Thank you! We'll contact you soon." after successful submission
 5. THE Contact Form SHALL show error message "Something went wrong. Please try again." if submission fails
 
-### Requirement 13: Service Pages Content
+### Requirement 15: Service Pages Content
 
 **User Story:** As a medical professional, I want detailed information about real estate services, so that I can understand what's available for my profession.
 
@@ -196,7 +200,7 @@ Rebuild the existing Mediestate.in real estate website with SEO-first, performan
 5. THE Website SHALL include Financial & Legal Help with RERA and bank tie-ups
 6. THE Website SHALL include Loans for Doctors with various loan types
 
-### Requirement 15: Loan Eligibility Information
+### Requirement 16: Loan Eligibility Information
 
 **User Story:** As a doctor seeking financing, I want comprehensive loan information, so that I can understand my options and eligibility.
 
@@ -208,7 +212,7 @@ Rebuild the existing Mediestate.in real estate website with SEO-first, performan
 4. THE Website SHALL provide eligibility criteria for medical professionals
 5. THE Website SHALL include required documents list and application tips
 
-### Requirement 16: Animation and Interaction Restrictions
+### Requirement 17: Animation and Interaction Restrictions
 
 **User Story:** As a website visitor, I want smooth but minimal animations, so that the website feels professional without being distracting.
 

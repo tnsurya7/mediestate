@@ -1,5 +1,5 @@
--- Mediestate CRM Database Setup
--- Run this in your Supabase SQL Editor
+-- Mediestate CRM Database Setup for Neon PostgreSQL
+-- Run this in your Neon SQL Editor
 
 -- Create leads table
 CREATE TABLE IF NOT EXISTS leads (
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS leads (
   phone VARCHAR(20) NOT NULL,
   subject VARCHAR(500),
   message TEXT,
-  whatsapp_consent BOOLEAN DEFAULT false,
+  whatsapp_consent BOOLEAN DEFAULT true,
   status VARCHAR(50) DEFAULT 'new',
   source VARCHAR(100) DEFAULT 'website',
   assigned_agent VARCHAR(255),
@@ -36,22 +36,12 @@ CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_leads_email ON leads(email);
 CREATE INDEX IF NOT EXISTS idx_whatsapp_logs_lead_id ON whatsapp_logs(lead_id);
 
--- Enable Row Level Security (RLS)
-ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
-ALTER TABLE whatsapp_logs ENABLE ROW LEVEL SECURITY;
-
--- Create policies for authenticated users (admin access)
-CREATE POLICY "Enable all operations for authenticated users" ON leads
-  FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Enable all operations for authenticated users" ON whatsapp_logs
-  FOR ALL USING (auth.role() = 'authenticated');
-
 -- Insert some sample data for testing
 INSERT INTO leads (name, email, phone, subject, message, whatsapp_consent, status) VALUES
 ('Dr. John Smith', 'john.smith@example.com', '+91 9876543210', 'Property Investment Inquiry', 'Interested in residential properties near hospitals', true, 'new'),
-('Dr. Sarah Johnson', 'sarah.johnson@example.com', '+91 9876543211', 'Clinic Space', 'Looking for clinic space in prime location', false, 'contacted'),
-('Dr. Michael Brown', 'michael.brown@example.com', '+91 9876543212', 'Land Investment', 'Interested in DTCP approved plots for group investment', true, 'visit_scheduled');
+('Dr. Sarah Johnson', 'sarah.johnson@example.com', '+91 9876543211', 'Clinic Space', 'Looking for clinic space in prime location', true, 'contacted'),
+('Dr. Michael Brown', 'michael.brown@example.com', '+91 9876543212', 'Land Investment', 'Interested in DTCP approved plots for group investment', true, 'visit_scheduled')
+ON CONFLICT DO NOTHING;
 
 -- Create a function to update the updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -63,5 +53,10 @@ END;
 $$ language 'plpgsql';
 
 -- Create trigger to automatically update updated_at
+DROP TRIGGER IF EXISTS update_leads_updated_at ON leads;
 CREATE TRIGGER update_leads_updated_at BEFORE UPDATE ON leads
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Grant permissions (Neon handles this automatically, but good to be explicit)
+-- GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO neondb_owner;
+-- GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO neondb_owner;

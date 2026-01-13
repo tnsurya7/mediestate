@@ -13,8 +13,7 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
     email: '',
     phone: '',
     subject: '',
-    message: '',
-    whatsappConsent: false
+    message: ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
@@ -32,6 +31,7 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
         },
         body: JSON.stringify({
           ...formData,
+          whatsappConsent: true, // Always true since WhatsApp will always open
           propertyId
         }),
       })
@@ -45,10 +45,8 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
           console.log('Demo mode:', result.message)
         }
 
-        // After successful CRM save, open WhatsApp if consent is given
-        if (formData.whatsappConsent) {
-          openWhatsApp()
-        }
+        // After successful CRM save, always open WhatsApp
+        openWhatsApp()
 
         // Reset form
         setFormData({
@@ -56,8 +54,7 @@ export default function ContactForm({ propertyId, propertyTitle }: ContactFormPr
           email: '',
           phone: '',
           subject: '',
-          message: '',
-          whatsappConsent: false
+          message: ''
         })
       } else {
         setSubmitStatus('error')
@@ -108,12 +105,7 @@ Please contact me at your earliest convenience. Thank you!`
       {submitStatus === 'success' && (
         <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
           <p className="text-green-800">
-            ✅ Thank you! Your message has been saved to our CRM.
-            {formData.whatsappConsent && (
-              <span className="block text-sm mt-1 text-green-600">
-                WhatsApp should have opened automatically. If not, please check your popup blocker.
-              </span>
-            )}
+            ✅ Thank you! Your message has been saved and WhatsApp should open automatically.
             {process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('demo') && (
               <span className="block text-sm mt-1 text-green-600">
                 (Demo mode: In production, this would be saved to the database)
@@ -210,26 +202,6 @@ Please contact me at your earliest convenience. Thank you!`
             className="input-field"
             placeholder="Tell us more about your requirements..."
           />
-        </div>
-
-        <div className="flex items-start space-x-3 p-4 bg-green-50 rounded-lg">
-          <input
-            type="checkbox"
-            id="whatsappConsent"
-            name="whatsappConsent"
-            checked={formData.whatsappConsent}
-            onChange={handleChange}
-            className="mt-1 h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-          />
-          <div>
-            <label htmlFor="whatsappConsent" className="text-sm text-green-800">
-              <strong>WhatsApp Consent:</strong> I consent to receive WhatsApp messages from Medi Estate regarding my property inquiry. 
-              You can opt out at any time by replying "STOP".
-            </label>
-            <p className="text-xs text-green-600 mt-1">
-              ✓ If checked: Your message will be saved to CRM and WhatsApp will open automatically
-            </p>
-          </div>
         </div>
 
         <button

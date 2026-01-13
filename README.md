@@ -44,7 +44,7 @@ A modern, fast-loading, SEO-optimized real estate web application built with Nex
 
 - **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS
 - **Backend**: Vercel Serverless Functions
-- **Database**: Supabase (PostgreSQL)
+- **Database**: Neon PostgreSQL
 - **Authentication**: JWT with secure cookies
 - **WhatsApp**: Official WhatsApp Business API
 - **Deployment**: Vercel
@@ -73,9 +73,10 @@ src/
 │   ├── Footer.tsx         # Site footer
 │   └── ContactForm.tsx    # Lead capture form
 └── lib/                   # Utilities and configurations
-    ├── supabase.ts        # Database client
+    ├── neon.ts            # Neon database client
     ├── auth.ts            # Authentication utilities
-    └── whatsapp.ts        # WhatsApp API integration
+    ├── whatsapp.ts        # WhatsApp API integration
+    └── daily-automation.ts # Daily summary automation
 ```
 
 ## 🚀 Quick Start
@@ -90,63 +91,48 @@ npm install
 
 ### 2. Environment Setup
 
-Copy `.env.example` to `.env.local` and configure:
+⚠️ **SECURITY FIRST**: Generate secure credentials before setup!
+
+```bash
+# Generate secure credentials
+npm run generate-credentials
+```
+
+Copy `.env.example` to `.env.local` and configure with YOUR ACTUAL VALUES:
 
 ```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+# Neon Database - Replace with your actual connection string
+NEON_DATABASE_URL=postgresql://neondb_owner:YOUR_PASSWORD@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
 
-# WhatsApp Business API
+# WhatsApp Business API (Replace with your actual values)
 WHATSAPP_ACCESS_TOKEN=your_whatsapp_access_token
 WHATSAPP_PHONE_NUMBER_ID=your_phone_number_id
 WHATSAPP_VERIFY_TOKEN=your_verify_token
 
-# JWT Secret
-JWT_SECRET=your_jwt_secret_key
+# JWT Secret (Use generated value from npm run generate-credentials)
+JWT_SECRET=your_generated_jwt_secret
 
-# Admin Credentials
-ADMIN_EMAIL=admin@mediestate.com
+# Admin Credentials (Use generated values or set your own)
+ADMIN_EMAIL=your_admin_email@yourdomain.com
 ADMIN_PASSWORD=your_secure_password
 
 # Site Configuration
-NEXT_PUBLIC_SITE_URL=https://mediestate.vercel.app
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
+
+🔒 **NEVER commit real credentials to git!**
 
 ### 3. Database Setup
 
-Create the following tables in Supabase:
+**Option A: Neon Database (Primary)**
 
-```sql
--- Leads table
-CREATE TABLE leads (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  phone TEXT NOT NULL,
-  property_interest TEXT,
-  budget_range TEXT,
-  message TEXT,
-  whatsapp_consent BOOLEAN DEFAULT false,
-  status TEXT DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'visit_scheduled', 'closed', 'lost')),
-  assigned_agent TEXT,
-  notes TEXT,
-  follow_up_date TIMESTAMP,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
-);
+1. **Create Neon Account**: Go to [neon.tech](https://neon.tech)
+2. **Create Database**: Follow the setup wizard
+3. **Run Setup Script**: Copy contents of `neon-setup.sql` to Neon SQL Editor
+4. **Get Connection String**: Copy from Neon dashboard
+5. **Update .env.local**: Add your `NEON_DATABASE_URL`
 
--- WhatsApp logs table
-CREATE TABLE whatsapp_logs (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  lead_id UUID REFERENCES leads(id) ON DELETE CASCADE,
-  message_type TEXT NOT NULL,
-  message_content TEXT NOT NULL,
-  status TEXT NOT NULL,
-  sent_at TIMESTAMP DEFAULT NOW()
-);
-```
+See `NEON-SETUP.md` for detailed instructions.
 
 ### 4. WhatsApp Setup
 
@@ -243,22 +229,30 @@ vercel --prod
 
 ## 🔒 Security Features
 
+### Credential Management
+- 🔐 **No hardcoded credentials** - All sensitive data uses environment variables
+- 🔑 **Secure credential generation** - Use `npm run generate-credentials`
+- 🛡️ **Strong JWT secrets** - Generated with crypto.randomBytes
+- 🔒 **Secure admin passwords** - Minimum 12 characters recommended
+- 📝 **Git protection** - .gitignore excludes all .env files
+
+### Database Security
+- 🛡️ **SSL connections** - Neon uses SSL by default
+- 🔐 **Parameterized queries** - Prevents SQL injection
+- 🆔 **UUID primary keys** - Secure and unpredictable
+- 🔄 **Connection pooling** - Automatic cleanup and management
+
 ### Authentication
-- JWT tokens with secure HTTP-only cookies
-- Password hashing with bcrypt
-- Session management and timeout
+- 🍪 **HTTP-only cookies** - JWT tokens in secure cookies
+- 🔐 **Password hashing** - bcrypt with salt rounds
+- ⏰ **Session timeout** - 24-hour token expiration
+- 🚫 **CSRF protection** - SameSite cookie attributes
 
 ### Data Protection
-- Input validation and sanitization
-- SQL injection prevention
-- XSS protection headers
-- CSRF protection
-
-### Privacy Compliance
-- GDPR-compliant data handling
-- Explicit consent for communications
-- Data retention policies
-- User rights implementation
+- ✅ **Input validation** - All user inputs validated
+- 🧹 **Data sanitization** - XSS prevention
+- 📋 **GDPR compliance** - Privacy policy and consent
+- 🔍 **Audit logging** - WhatsApp message tracking
 
 ## 📞 WhatsApp Integration Details
 

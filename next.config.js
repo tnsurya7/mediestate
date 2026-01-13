@@ -15,6 +15,15 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
   generateEtags: false,
+  // Disable service worker in development to prevent caching issues
+  ...(process.env.NODE_ENV === 'development' && {
+    webpack: (config, { dev }) => {
+      if (dev) {
+        config.devtool = 'eval-source-map'
+      }
+      return config
+    },
+  }),
   async headers() {
     return [
       {
@@ -32,6 +41,13 @@ const nextConfig = {
             key: 'Referrer-Policy',
             value: 'origin-when-cross-origin',
           },
+          // Prevent caching of API routes in development
+          ...(process.env.NODE_ENV === 'development' ? [
+            {
+              key: 'Cache-Control',
+              value: 'no-cache, no-store, must-revalidate',
+            },
+          ] : []),
         ],
       },
     ];

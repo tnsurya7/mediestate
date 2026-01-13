@@ -29,6 +29,28 @@ export async function comparePassword(password: string, hash: string): Promise<b
   return bcrypt.compare(password, hash)
 }
 
+export function validateAdmin(email: string, password: string): { valid: boolean; error?: string } {
+  const adminEmail = process.env.ADMIN_EMAIL
+  const adminPassword = process.env.ADMIN_PASSWORD
+
+  // Check if environment variables are set
+  if (!adminEmail || !adminPassword) {
+    return { valid: false, error: 'Admin credentials not configured. Please contact support.' }
+  }
+
+  // Check email first
+  if (email !== adminEmail) {
+    return { valid: false, error: 'Invalid email address. Please check your email and try again.' }
+  }
+
+  // Check password
+  if (password !== adminPassword) {
+    return { valid: false, error: 'Invalid password. Please check your password and try again.' }
+  }
+
+  return { valid: true }
+}
+
 export function isValidAdmin(email: string, password: string): boolean {
   return email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD
 }
