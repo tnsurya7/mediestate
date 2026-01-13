@@ -70,11 +70,11 @@ export async function GET(request: NextRequest) {
         const key = row.setting_key as keyof typeof DEFAULT_SETTINGS
         if (key in settings) {
           if (typeof settings[key] === 'boolean') {
-            settings[key] = row.setting_value === 'true' as any
+            (settings as any)[key] = row.setting_value === 'true'
           } else if (typeof settings[key] === 'number') {
-            settings[key] = parseInt(row.setting_value) as any
+            (settings as any)[key] = parseInt(row.setting_value)
           } else {
-            settings[key] = row.setting_value as any
+            (settings as any)[key] = row.setting_value
           }
         }
       })

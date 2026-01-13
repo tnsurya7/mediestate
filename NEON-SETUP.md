@@ -12,7 +12,7 @@ From your Neon dashboard, you already have:
 1. **Copy Your Connection String**
    - In your Neon dashboard, go to the "Connect to your database" section
    - Copy the full PostgreSQL connection string
-   - It should look like: `postgresql://neondb_owner:password@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require`
+   - It should look like: `postgresql://username:password@ep-example.us-east-1.aws.neon.tech/database?sslmode=require`
 
 ### Step 2: Set Up Database Tables
 
@@ -26,7 +26,7 @@ From your Neon dashboard, you already have:
 **Local Development (.env.local):**
 ```env
 # Replace with your actual Neon connection string
-NEON_DATABASE_URL=postgresql://neondb_owner:YOUR_ACTUAL_PASSWORD@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+NEON_DATABASE_URL=postgresql://username:password@ep-example.us-east-1.aws.neon.tech/database?sslmode=require
 
 # JWT Secret (generate a secure random string - use: openssl rand -base64 32)
 JWT_SECRET=GENERATE_YOUR_OWN_SECURE_JWT_SECRET
@@ -141,7 +141,7 @@ Please contact me at your earliest convenience. Thank you!
 
 1. **Add Neon URL to Vercel**:
    ```
-   NEON_DATABASE_URL=postgresql://neondb_owner:YOUR_PASSWORD@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+   NEON_DATABASE_URL=postgresql://username:password@ep-example.us-east-1.aws.neon.tech/database?sslmode=require
    JWT_SECRET=YOUR_GENERATED_JWT_SECRET
    ADMIN_EMAIL=your_email@domain.com
    ADMIN_PASSWORD=YOUR_SECURE_PASSWORD

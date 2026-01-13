@@ -38,7 +38,7 @@ console.log('5. Regenerate if compromised\n');
 
 console.log('📝 Example .env.local entry:');
 console.log('# Add your Neon database URL');
-console.log('NEON_DATABASE_URL=postgresql://neondb_owner:YOUR_PASSWORD@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require');
+console.log('NEON_DATABASE_URL=postgresql://username:password@ep-example.us-east-1.aws.neon.tech/database?sslmode=require');
 console.log(`JWT_SECRET=${jwtSecret}`);
 console.log('ADMIN_EMAIL=your_email@yourdomain.com');
 console.log(`ADMIN_PASSWORD=${adminPassword}`);

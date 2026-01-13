@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sendDailyWhatsAppSummary, sendDailyEmailSummary } from '@/lib/daily-automation'
+import { sendDailyAdminSummary, getLeadStatistics, getAutomationStatus, getTodaysCampaignActivity } from '@/lib/daily-automation'
 
 export const dynamic = "force-dynamic"
 
@@ -8,51 +8,35 @@ export async function GET(request: NextRequest) {
     // This is a test endpoint - in production, remove or secure it
     console.log('Testing daily summary...')
 
-    // Create test data
-    const testData = {
-      date: new Date().toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      }),
-      todaysLeads: [
-        {
-          id: 'test-1',
-          name: 'Dr. John Smith',
-          phone: '+91 9876543210',
-          email: 'john.smith@example.com',
-          subject: 'DTCP Approved Plots',
-          message: 'Interested in plots near Coimbatore for investment',
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 'test-2',
-          name: 'Dr. Sarah Johnson',
-          phone: '+91 9876543211',
-          email: 'sarah.johnson@example.com',
-          subject: 'Group Investment',
-          message: 'Looking for group investment opportunity with 5 doctors',
-          created_at: new Date().toISOString()
-        }
-      ],
-      totalActiveLeads: 18,
-      followUpsDue: 4,
-      isDemoMode: true
+    // Get current date in IST
+    const today = new Date().toLocaleDateString('en-IN', { 
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    })
+
+    // Gather all required data
+    const [leadStats, campaignActivity, automationStatus] = await Promise.all([
+      getLeadStatistics(),
+      getTodaysCampaignActivity(),
+      getAutomationStatus()
+    ])
+
+    const summaryData = {
+      date: today,
+      totalLeads: leadStats.totalLeads,
+      newLeadsToday: leadStats.newLeadsToday,
+      leadStatusBreakdown: leadStats.leadStatusBreakdown,
+      campaignActivity,
+      automationStatus
     }
 
-    // Test WhatsApp summary
-    let whatsappResult
-    try {
-      whatsappResult = await sendDailyWhatsAppSummary(testData)
-    } catch (error) {
-      console.error('WhatsApp test error:', error)
-      whatsappResult = { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
-    }
-
-    // Test Email summary
+    // Test admin summary
     let emailResult
     try {
-      emailResult = await sendDailyEmailSummary(testData)
+      await sendDailyAdminSummary(summaryData)
+      emailResult = { success: true, message: 'Admin summary sent successfully' }
     } catch (error) {
       console.error('Email test error:', error)
       emailResult = { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
@@ -62,14 +46,13 @@ export async function GET(request: NextRequest) {
       success: true,
       message: 'Daily summary test completed',
       testData: {
-        date: testData.date,
-        leadsCount: testData.todaysLeads.length,
-        totalActive: testData.totalActiveLeads,
-        followUps: testData.followUpsDue
+        date: summaryData.date,
+        totalLeads: summaryData.totalLeads,
+        newLeadsToday: summaryData.newLeadsToday,
+        automationStatus: summaryData.automationStatus
       },
       results: {
-        whatsapp: whatsappResult,
-        email: emailResult
+        adminSummary: emailResult
       }
     })
 

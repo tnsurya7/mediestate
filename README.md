@@ -102,7 +102,7 @@ Copy `.env.example` to `.env.local` and configure with YOUR ACTUAL VALUES:
 
 ```env
 # Neon Database - Replace with your actual connection string
-NEON_DATABASE_URL=postgresql://neondb_owner:YOUR_PASSWORD@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+NEON_DATABASE_URL=postgresql://username:password@ep-example.us-east-1.aws.neon.tech/database?sslmode=require
 
 # WhatsApp Business API (Replace with your actual values)
 WHATSAPP_ACCESS_TOKEN=your_whatsapp_access_token
