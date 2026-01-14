@@ -218,7 +218,6 @@ The system can be extended to send:
 - ✅ No sensitive data in git repository
 - ✅ WhatsApp uses official deep links only
 
-## 📞 Support
 
 If you need help:
 1. Check Vercel function logs first

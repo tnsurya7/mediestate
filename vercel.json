@@ -6,11 +6,11 @@
   },
   "crons": [
     {
-      "path": "/api/cron/daily-summary",
+      "path": "/api/cron/daily-summary?secret=REDACTED_CRON_SECRET",
       "schedule": "30 12 * * *"
     },
     {
-      "path": "/api/cron/daily-campaigns",
+      "path": "/api/cron/daily-campaigns?secret=REDACTED_CRON_SECRET",
       "schedule": "30 12 * * *"
     }
   ]

@@ -17,9 +17,10 @@ const pool = new Pool({
   keepAliveInitialDelayMillis: 10000,
 })
 
-// Verify cron secret for security
+// Verify cron secret for security (using query param for Vercel cron)
 function verifyCronSecret(request: NextRequest) {
-  const cronSecret = request.headers.get('x-cron-secret')
+  const { searchParams } = new URL(request.url)
+  const cronSecret = searchParams.get('secret')
   return cronSecret === process.env.CRON_SECRET
 }
 
