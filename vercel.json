@@ -6,11 +6,11 @@
   },
   "crons": [
     {
-      "path": "/api/cron/daily-summary?secret=REDACTED_CRON_SECRET",
+      "path": "/api/cron/daily-summary?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
       "schedule": "30 12 * * *"
     },
     {
-      "path": "/api/cron/daily-campaigns?secret=REDACTED_CRON_SECRET",
+      "path": "/api/cron/daily-campaigns?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
       "schedule": "30 12 * * *"
     }
   ]
