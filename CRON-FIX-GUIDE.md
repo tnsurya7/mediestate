@@ -39,16 +39,16 @@
 Copy-paste these into Vercel → Settings → Environment Variables:
 
 ```
-NEON_DATABASE_URL=postgresql://neondb_owner:REDACTED_DB_PASSWORD@ep-restless-violet-ah9tks5c-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require
+NEON_DATABASE_URL=postgresql://username:password@ep-xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require
 ADMIN_EMAIL=medi@gmail.com
 ADMIN_PASSWORD=medi@123
 ADMIN_SUMMARY_EMAIL=suryakumar56394@gmail.com
-JWT_SECRET=REDACTED_JWT_SECRET
-CRON_SECRET=REDACTED_CRON_SECRET
+JWT_SECRET=your_jwt_secret_here
+CRON_SECRET=your_cron_secret_here
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=suryakumar56394@gmail.com
-SMTP_PASS=REDACTED_SMTP_PASSWORD
+SMTP_PASS=your_gmail_app_password_here
 SMTP_FROM=suryakumar56394@gmail.com
 NEXT_PUBLIC_SITE_URL=https://mediestate.vercel.app
 WHATSAPP_ACCESS_TOKEN=placeholder_for_future_use
@@ -69,7 +69,7 @@ WHATSAPP_VERIFY_TOKEN=placeholder_for_future_use
 
 ### Test 1: Manual Daily Summary
 ```
-https://mediestate.vercel.app/api/cron/daily-summary?secret=REDACTED_CRON_SECRET
+https://mediestate.vercel.app/api/cron/daily-summary?secret=YOUR_CRON_SECRET
 ```
 
 **Expected Result:**
@@ -80,7 +80,7 @@ https://mediestate.vercel.app/api/cron/daily-summary?secret=REDACTED_CRON_SECRET
 
 ### Test 2: Manual Daily Campaigns
 ```
-https://mediestate.vercel.app/api/cron/daily-campaigns?secret=REDACTED_CRON_SECRET
+https://mediestate.vercel.app/api/cron/daily-campaigns?secret=YOUR_CRON_SECRET
 ```
 
 **Expected Result:**

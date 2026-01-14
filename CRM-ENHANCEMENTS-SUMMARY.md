@@ -62,7 +62,7 @@
 - **Updated SMTP settings**:
   - Host: smtp.gmail.com
   - User: suryakumar56394@gmail.com
-  - Password: REDACTED_SMTP_PASSWORD
+  - Password: your_gmail_app_password_here
 - **Admin-only daily summaries** at 6 PM IST
 - **No customer spam** - summaries go only to admin
 
@@ -152,8 +152,8 @@
 ADMIN_EMAIL=medi@gmail.com
 ADMIN_PASSWORD=medi@123
 SMTP_USER=suryakumar56394@gmail.com
-SMTP_PASS=REDACTED_SMTP_PASSWORD
-NEON_DATABASE_URL=postgresql://neondb_owner:REDACTED_DB_PASSWORD@...
+SMTP_PASS=your_gmail_app_password_here
+NEON_DATABASE_URL=postgresql://username:password@ep-xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require
 ```
 
 ### Daily Automation:

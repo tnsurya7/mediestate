@@ -35,6 +35,9 @@ yarn-error.log*
 # Security - Never commit real credentials
 .env.production.local
 .env.development.local
+CREDENTIALS-SECURE.txt
+*SECURE*.txt
+*CREDENTIALS*.txt
 
 # vercel
 .vercel

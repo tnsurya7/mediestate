@@ -62,7 +62,7 @@ cat .env.local
   ```env
   ADMIN_EMAIL=medi@gmail.com
   ADMIN_PASSWORD=medi@123
-  JWT_SECRET=REDACTED_JWT_SECRET
+  JWT_SECRET=your_jwt_secret_here
   ```
 
 ### 5. Email Issues (Daily Summaries)
@@ -71,7 +71,7 @@ cat .env.local
 - Verify SMTP settings in `.env.local`:
   ```env
   SMTP_USER=suryakumar56394@gmail.com
-  SMTP_PASS=REDACTED_SMTP_PASSWORD
+  SMTP_PASS=your_gmail_app_password_here
   ```
 - Test email functionality:
   ```bash
