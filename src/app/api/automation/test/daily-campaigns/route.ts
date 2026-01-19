@@ -18,15 +18,17 @@ const transporter = nodemailer.createTransport({
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify JWT token
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
+    // Verify admin authentication
+    const token = request.cookies.get('auth-token')?.value
+    if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const token = authHeader.substring(7)
     try {
-      jwt.verify(token, process.env.JWT_SECRET!)
+      const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any
+      if (decoded.email !== process.env.ADMIN_EMAIL) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
     } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
     }

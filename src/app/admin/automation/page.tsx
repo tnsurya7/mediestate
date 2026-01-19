@@ -32,23 +32,12 @@ export default function AutomationPage() {
 
   const fetchAutomationSettings = async () => {
     try {
-      const token = localStorage.getItem('adminToken')
-      if (!token) {
-        router.push('/admin')
-        return
-      }
-
-      const response = await fetch('/api/automation/settings', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
+      const response = await fetch('/api/automation/settings')
       
       if (response.ok) {
         const data = await response.json()
         setSettings(data.settings)
       } else if (response.status === 401) {
-        localStorage.removeItem('adminToken')
         router.push('/admin')
       }
     } catch (error) {
@@ -63,17 +52,10 @@ export default function AutomationPage() {
     const toastId = toast.loading('Updating automation settings...')
     
     try {
-      const token = localStorage.getItem('adminToken')
-      if (!token) {
-        router.push('/admin')
-        return
-      }
-
       const response = await fetch('/api/automation/settings', {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(newSettings)
       })
@@ -83,7 +65,6 @@ export default function AutomationPage() {
         setSettings(data.settings)
         toast.success('Automation settings updated successfully', { id: toastId })
       } else if (response.status === 401) {
-        localStorage.removeItem('adminToken')
         router.push('/admin')
       } else {
         throw new Error('Failed to update settings')
@@ -99,17 +80,10 @@ export default function AutomationPage() {
     const toastId = toast.loading('Sending test campaign email...')
     
     try {
-      const token = localStorage.getItem('adminToken')
-      if (!token) {
-        router.push('/admin')
-        return
-      }
-
       const response = await fetch('/api/automation/test/daily-campaigns', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({})
       })
@@ -118,7 +92,6 @@ export default function AutomationPage() {
         const data = await response.json()
         toast.success(`Test campaign sent successfully to admin email`, { id: toastId })
       } else if (response.status === 401) {
-        localStorage.removeItem('adminToken')
         router.push('/admin')
       } else {
         const error = await response.json()
@@ -137,17 +110,10 @@ export default function AutomationPage() {
     const toastId = toast.loading('Sending test admin summary...')
     
     try {
-      const token = localStorage.getItem('adminToken')
-      if (!token) {
-        router.push('/admin')
-        return
-      }
-
       const response = await fetch('/api/automation/test/daily-summary', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         }
       })
 
@@ -155,7 +121,6 @@ export default function AutomationPage() {
         const data = await response.json()
         toast.success(`Test admin summary sent successfully`, { id: toastId })
       } else if (response.status === 401) {
-        localStorage.removeItem('adminToken')
         router.push('/admin')
       } else {
         const error = await response.json()

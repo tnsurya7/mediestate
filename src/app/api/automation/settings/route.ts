@@ -9,10 +9,9 @@ const sql = neon(process.env.NEON_DATABASE_URL!)
 // Verify admin authentication
 function verifyAdmin(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) return false
+    const token = request.cookies.get('auth-token')?.value
+    if (!token) return false
     
-    const token = authHeader.substring(7)
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any
     return decoded.email === process.env.ADMIN_EMAIL
   } catch {
