@@ -1,27 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { Pool } from 'pg'
+import { neon } from '@neondatabase/serverless'
 import jwt from 'jsonwebtoken'
 
 export const dynamic = "force-dynamic"
 
-// Create pool connection
-const pool = new Pool({
-  connectionString: process.env.NEON_DATABASE_URL,
-  ssl: true,
-  max: 20,
-  min: 2,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
-  keepAlive: true,
-  keepAliveInitialDelayMillis: 10000,
-})
+const sql = neon(process.env.NEON_DATABASE_URL!)
 
 // Verify admin authentication
 function verifyAdmin(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth-token')?.value
-    if (!token) return false
+    const authHeader = request.headers.get('authorization')
+    if (!authHeader?.startsWith('Bearer ')) return false
     
+    const token = authHeader.substring(7)
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any
     return decoded.email === process.env.ADMIN_EMAIL
   } catch {
@@ -44,22 +35,22 @@ export async function DELETE(
 
     const { id } = params
 
-    const client = await pool.connect()
     try {
       // Check if campaign exists and is pending
-      const checkResult = await client.query(
-        'SELECT status, scheduled_date FROM scheduled_campaigns WHERE id = $1',
-        [id]
-      )
+      const checkResult = await sql`
+        SELECT status, scheduled_date 
+        FROM scheduled_campaigns 
+        WHERE id = ${id}
+      `
 
-      if (checkResult.rows.length === 0) {
+      if (checkResult.length === 0) {
         return NextResponse.json(
           { error: 'Scheduled campaign not found' },
           { status: 404 }
         )
       }
 
-      const campaign = checkResult.rows[0]
+      const campaign = checkResult[0]
       
       if (campaign.status !== 'pending') {
         return NextResponse.json(
@@ -68,27 +59,161 @@ export async function DELETE(
         )
       }
 
-      // Update status to cancelled
-      const result = await client.query(
-        'UPDATE scheduled_campaigns SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
-        ['cancelled', id]
-      )
+      // Update status to cancelled (NO updated_at column - it doesn't exist)
+      const result = await sql`
+        UPDATE scheduled_campaigns 
+        SET status = 'cancelled'
+        WHERE id = ${id}
+        RETURNING *
+      `
 
       console.log(`Scheduled campaign ${id} cancelled by admin`)
 
       return NextResponse.json({
         success: true,
         message: 'Scheduled campaign cancelled successfully',
-        campaign: result.rows[0]
+        campaign: result[0]
       })
-    } finally {
-      client.release()
+
+    } catch (dbError) {
+      // Log database error but don't crash the process
+      console.error('Database error while cancelling scheduled campaign:', {
+        id,
+        error: dbError instanceof Error ? dbError.message : 'Unknown database error',
+        stack: dbError instanceof Error ? dbError.stack : undefined
+      })
+
+      return NextResponse.json(
+        { 
+          error: 'Database error occurred while cancelling campaign',
+          details: dbError instanceof Error ? dbError.message : 'Unknown error'
+        },
+        { status: 500 }
+      )
     }
 
   } catch (error) {
-    console.error('Failed to cancel scheduled campaign:', error)
+    // Log general error but don't crash the process
+    console.error('Failed to cancel scheduled campaign:', {
+      id: params?.id,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    })
+
     return NextResponse.json(
-      { error: 'Failed to cancel scheduled campaign' },
+      { 
+        error: 'Failed to cancel scheduled campaign',
+        details: error instanceof Error ? error.message : 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    // Verify admin authentication
+    if (!verifyAdmin(request)) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    const { id } = params
+    const body = await request.json()
+    const { scheduled_date } = body
+
+    if (!scheduled_date) {
+      return NextResponse.json(
+        { error: 'scheduled_date is required' },
+        { status: 400 }
+      )
+    }
+
+    // Validate that the new date is in the future
+    const newDate = new Date(scheduled_date)
+    if (newDate <= new Date()) {
+      return NextResponse.json(
+        { error: 'Scheduled date must be in the future' },
+        { status: 400 }
+      )
+    }
+
+    try {
+      // Check if campaign exists and is pending
+      const checkResult = await sql`
+        SELECT status, scheduled_date 
+        FROM scheduled_campaigns 
+        WHERE id = ${id}
+      `
+
+      if (checkResult.length === 0) {
+        return NextResponse.json(
+          { error: 'Scheduled campaign not found' },
+          { status: 404 }
+        )
+      }
+
+      const campaign = checkResult[0]
+      
+      if (campaign.status !== 'pending') {
+        return NextResponse.json(
+          { error: `Cannot edit campaign with status: ${campaign.status}` },
+          { status: 400 }
+        )
+      }
+
+      // Update scheduled date (NO updated_at column - it doesn't exist)
+      const result = await sql`
+        UPDATE scheduled_campaigns 
+        SET scheduled_date = ${scheduled_date}
+        WHERE id = ${id}
+        RETURNING *
+      `
+
+      console.log(`Scheduled campaign ${id} updated with new date: ${scheduled_date}`)
+
+      return NextResponse.json({
+        success: true,
+        message: 'Scheduled campaign updated successfully',
+        campaign: result[0]
+      })
+
+    } catch (dbError) {
+      // Log database error but don't crash the process
+      console.error('Database error while updating scheduled campaign:', {
+        id,
+        scheduled_date,
+        error: dbError instanceof Error ? dbError.message : 'Unknown database error',
+        stack: dbError instanceof Error ? dbError.stack : undefined
+      })
+
+      return NextResponse.json(
+        { 
+          error: 'Database error occurred while updating campaign',
+          details: dbError instanceof Error ? dbError.message : 'Unknown error'
+        },
+        { status: 500 }
+      )
+    }
+
+  } catch (error) {
+    // Log general error but don't crash the process
+    console.error('Failed to update scheduled campaign:', {
+      id: params?.id,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    })
+
+    return NextResponse.json(
+      { 
+        error: 'Failed to update scheduled campaign',
+        details: error instanceof Error ? error.message : 'Internal server error'
+      },
       { status: 500 }
     )
   }

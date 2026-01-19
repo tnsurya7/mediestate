@@ -6,12 +6,12 @@
   },
   "crons": [
     {
-      "path": "/api/cron/daily-summary?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
-      "schedule": "30 12 * * *"
+      "path": "/api/automation/run/daily-campaigns?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
+      "schedule": "30 14 * * *"
     },
     {
-      "path": "/api/cron/daily-campaigns?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
-      "schedule": "30 12 * * *"
+      "path": "/api/automation/run/daily-summary?secret=kiaPMduCdJtf/J9f9uo/b2+XFuAvf3AONrFqP/mzgHs=",
+      "schedule": "0 15 * * *"
     }
   ]
 }

@@ -1,27 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { Pool } from 'pg'
+import { neon } from '@neondatabase/serverless'
 import jwt from 'jsonwebtoken'
 
 export const dynamic = "force-dynamic"
 
-// Create pool connection
-const pool = new Pool({
-  connectionString: process.env.NEON_DATABASE_URL,
-  ssl: true,
-  max: 20,
-  min: 2,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
-  keepAlive: true,
-  keepAliveInitialDelayMillis: 10000,
-})
+const sql = neon(process.env.NEON_DATABASE_URL!)
 
 // Verify admin authentication
 function verifyAdmin(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth-token')?.value
-    if (!token) return false
+    const authHeader = request.headers.get('authorization')
+    if (!authHeader?.startsWith('Bearer ')) return false
     
+    const token = authHeader.substring(7)
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any
     return decoded.email === process.env.ADMIN_EMAIL
   } catch {
@@ -39,10 +30,9 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const client = await pool.connect()
     try {
       // Get scheduled campaigns with campaign details
-      const result = await client.query(`
+      const result = await sql`
         SELECT 
           sc.*,
           c.name as campaign_name
@@ -51,20 +41,41 @@ export async function GET(request: NextRequest) {
         WHERE sc.status IN ('pending', 'sent', 'failed', 'cancelled')
         ORDER BY sc.scheduled_date DESC
         LIMIT 50
-      `)
+      `
 
       return NextResponse.json({ 
-        campaigns: result.rows,
-        count: result.rows.length
+        campaigns: result,
+        count: result.length
       })
-    } finally {
-      client.release()
+
+    } catch (dbError) {
+      // Log database error but don't crash the process
+      console.error('Database error while fetching scheduled campaigns:', {
+        error: dbError instanceof Error ? dbError.message : 'Unknown database error',
+        stack: dbError instanceof Error ? dbError.stack : undefined
+      })
+
+      return NextResponse.json(
+        { 
+          error: 'Database error occurred while fetching campaigns',
+          details: dbError instanceof Error ? dbError.message : 'Unknown error'
+        },
+        { status: 500 }
+      )
     }
 
   } catch (error) {
-    console.error('Failed to get scheduled campaigns:', error)
+    // Log general error but don't crash the process
+    console.error('Failed to get scheduled campaigns:', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    })
+
     return NextResponse.json(
-      { error: 'Failed to get scheduled campaigns' },
+      { 
+        error: 'Failed to get scheduled campaigns',
+        details: error instanceof Error ? error.message : 'Internal server error'
+      },
       { status: 500 }
     )
   }
