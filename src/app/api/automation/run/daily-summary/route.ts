@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer'
 const sql = neon(process.env.NEON_DATABASE_URL!)
 
 // Create SMTP transporter
-const transporter = nodemailer.createTransporter({
+const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: false,

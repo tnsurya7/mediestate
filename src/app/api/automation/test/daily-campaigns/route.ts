@@ -6,7 +6,7 @@ import jwt from 'jsonwebtoken'
 const sql = neon(process.env.NEON_DATABASE_URL!)
 
 // Create SMTP transporter
-const transporter = nodemailer.createTransporter({
+const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: false,
@@ -62,7 +62,10 @@ export async function POST(request: NextRequest) {
         SELECT name, city FROM leads WHERE email = ${testEmail} LIMIT 1
       `
       if (lead.length > 0) {
-        leadData = lead[0]
+        leadData = {
+          name: lead[0].name || 'Test User',
+          city: lead[0].city || 'Test City'
+        }
       }
     }
 
